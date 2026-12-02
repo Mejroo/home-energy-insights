@@ -1,0 +1,100 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energie domu",
+        "description": "Vyberte, co chcete sledovat.",
+        "menu_options": {
+          "gas_heating": "Topení plynem"
+        }
+      },
+      "gas_heating": {
+        "title": "Topení plynem",
+        "description": "Spotřeba plynu se počítá z doby chodu kotle. Spotřebu kotle (m³/h) můžete zadat hned, nebo ji později zjistit kalibrací podle plynoměru (Konfigurovat → Kalibrace).",
+        "data": {
+          "name": "Název",
+          "source_entity": "Kotel",
+          "kwh_per_m3": "Výhřevnost plynu",
+          "m3_per_hour": "Spotřeba kotle",
+          "price_per_kwh": "Cena plynu za kWh"
+        },
+        "data_description": {
+          "source_entity": "Entita, podle které se pozná, že kotel topí: binární senzor nebo spínač (zapnuto = topí), termostat (topí právě teď) nebo senzor hodin či minut provozu kotle.",
+          "kwh_per_m3": "Najdete ji na vyúčtování plynu (spalné teplo), obvykle kolem 10,55 kWh/m³.",
+          "m3_per_hour": "Kolik m³ plynu kotel spotřebuje za hodinu chodu. Nechte prázdné, pokud ji zjistíte kalibrací.",
+          "price_per_kwh": "Celková cena za kWh včetně distribuce a DPH v měně Home Assistantu. Bez ceny se náklady nepočítají."
+        }
+      }
+    },
+    "error": {
+      "not_duration": "Senzor musí udávat dobu provozu v hodinách, minutách, sekundách nebo dnech."
+    },
+    "abort": {
+      "already_configured": "Tento kotel už je přidaný."
+    }
+  },
+  "device": {
+    "gas_heating": {
+      "name": "Topení plynem"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "run_hours": {
+        "name": "Doba chodu kotle"
+      },
+      "gas_energy": {
+        "name": "Spotřeba plynu"
+      },
+      "cost_today": {
+        "name": "Náklady dnes"
+      },
+      "cost_month": {
+        "name": "Náklady tento měsíc"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Topení plynem",
+        "menu_options": {
+          "settings": "Nastavení",
+          "calibration": "Kalibrace podle plynoměru"
+        }
+      },
+      "settings": {
+        "title": "Nastavení",
+        "data": {
+          "kwh_per_m3": "Výhřevnost plynu",
+          "m3_per_hour": "Spotřeba kotle",
+          "price_per_kwh": "Cena plynu za kWh"
+        },
+        "data_description": {
+          "kwh_per_m3": "Najdete ji na vyúčtování plynu (spalné teplo), obvykle kolem 10,55 kWh/m³.",
+          "m3_per_hour": "Kolik m³ plynu kotel spotřebuje za hodinu chodu. Kalibrace ji vyplní sama.",
+          "price_per_kwh": "Celková cena za kWh včetně distribuce a DPH. Bez ceny se náklady nepočítají."
+        }
+      },
+      "calibration": {
+        "title": "Kalibrace podle plynoměru",
+        "description": "Zapište stav plynoměru. První odečet uloží výchozí bod, další (nejdřív po {min_hours} h chodu kotle) spočítá, kolik plynu kotel spotřebuje za hodinu. Plyn by mezitím neměl používat nic jiného (sporák, ohřev vody), nebo jen málo.\n\nVýchozí bod: {start}\nChod kotle od výchozího bodu: {hours} h",
+        "data": {
+          "meter_reading": "Stav plynoměru"
+        }
+      },
+      "started": {
+        "title": "Kalibrace zahájena",
+        "description": "Výchozí bod je uložený. Až kotel poběží aspoň několik hodin, zapište další stav plynoměru."
+      },
+      "done": {
+        "title": "Kalibrace dokončena",
+        "description": "Kotel spotřebuje {rate} m³ plynu za hodinu chodu (průměrně {kw} kW). Od teď se spotřeba počítá s touto hodnotou; dosavadní součet se nemění. Tento odečet je zároveň výchozím bodem další kalibrace."
+      }
+    },
+    "error": {
+      "not_loaded": "Integrace není načtená, zkuste to za chvíli znovu.",
+      "too_short": "Od výchozího bodu kotel neběžel aspoň {min_hours} h. Počkejte déle."
+    }
+  }
+}

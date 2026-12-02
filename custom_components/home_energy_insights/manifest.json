@@ -1,0 +1,15 @@
+{
+  "domain": "home_energy_insights",
+  "name": "Energie domu",
+  "codeowners": [
+    "@Mejroo"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/Mejroo/home-energy-insights",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Mejroo/home-energy-insights/issues",
+  "requirements": [],
+  "version": "0.0.0"
+}

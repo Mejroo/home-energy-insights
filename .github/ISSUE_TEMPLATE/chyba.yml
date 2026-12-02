@@ -1,0 +1,47 @@
+name: Chyba
+description: Něco nefunguje, jak má
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ **Nevkládejte** osobní údaje (adresu, polohu, IP adresy) ani přístupové tokeny.
+  - type: input
+    id: verze
+    attributes:
+      label: Verze integrace
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Verze Home Assistantu
+      placeholder: 2026.12.0
+    validations:
+      required: true
+  - type: dropdown
+    id: modul
+    attributes:
+      label: Modul
+      options:
+        - Topení plynem
+    validations:
+      required: true
+  - type: input
+    id: vstup
+    attributes:
+      label: Typ vstupní entity
+      description: Např. binární senzor, termostat, senzor hodin provozu (v minutách)
+  - type: textarea
+    id: popis
+    attributes:
+      label: Co se stalo a co jste čekali
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Nastavení → Systém → Protokoly, filtr `home_energy_insights`
+      render: text

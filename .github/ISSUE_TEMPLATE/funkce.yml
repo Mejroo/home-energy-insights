@@ -1,0 +1,11 @@
+name: Nová funkce
+description: Návrh na nový výpočet nebo modul (elektřina, voda…)
+labels: [enhancement]
+body:
+  - type: textarea
+    id: popis
+    attributes:
+      label: Co by integrace měla umět
+      description: Co chcete vidět nebo ušetřit a z jakých entit by se to dalo spočítat
+    validations:
+      required: true

@@ -1,0 +1,100 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Home energy",
+        "description": "Choose what you want to track.",
+        "menu_options": {
+          "gas_heating": "Gas heating"
+        }
+      },
+      "gas_heating": {
+        "title": "Gas heating",
+        "description": "Gas consumption is calculated from the boiler run time. Enter the boiler consumption (m³/h) now, or find it later by calibrating against the gas meter (Configure → Calibration).",
+        "data": {
+          "name": "Name",
+          "source_entity": "Boiler",
+          "kwh_per_m3": "Gas calorific value",
+          "m3_per_hour": "Boiler consumption",
+          "price_per_kwh": "Gas price per kWh"
+        },
+        "data_description": {
+          "source_entity": "Entity that shows the boiler is heating: a binary sensor or switch (on = heating), a thermostat (currently heating) or a sensor with boiler run hours or minutes.",
+          "kwh_per_m3": "See your gas bill (gross calorific value), usually about 10.55 kWh/m³.",
+          "m3_per_hour": "How many m³ of gas the boiler burns per hour of running. Leave empty if you calibrate it.",
+          "price_per_kwh": "Total price per kWh including distribution and VAT in your Home Assistant currency. Costs are not calculated without a price."
+        }
+      }
+    },
+    "error": {
+      "not_duration": "The sensor must report run time in hours, minutes, seconds or days."
+    },
+    "abort": {
+      "already_configured": "This boiler is already added."
+    }
+  },
+  "device": {
+    "gas_heating": {
+      "name": "Gas heating"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "run_hours": {
+        "name": "Boiler run time"
+      },
+      "gas_energy": {
+        "name": "Gas consumption"
+      },
+      "cost_today": {
+        "name": "Cost today"
+      },
+      "cost_month": {
+        "name": "Cost this month"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Gas heating",
+        "menu_options": {
+          "settings": "Settings",
+          "calibration": "Calibrate with gas meter"
+        }
+      },
+      "settings": {
+        "title": "Settings",
+        "data": {
+          "kwh_per_m3": "Gas calorific value",
+          "m3_per_hour": "Boiler consumption",
+          "price_per_kwh": "Gas price per kWh"
+        },
+        "data_description": {
+          "kwh_per_m3": "See your gas bill (gross calorific value), usually about 10.55 kWh/m³.",
+          "m3_per_hour": "How many m³ of gas the boiler burns per hour of running. Calibration fills it in.",
+          "price_per_kwh": "Total price per kWh including distribution and VAT. Costs are not calculated without a price."
+        }
+      },
+      "calibration": {
+        "title": "Calibrate with gas meter",
+        "description": "Enter the gas meter reading. The first reading stores a starting point; the next one (after at least {min_hours} h of boiler running) calculates how much gas the boiler burns per hour. Nothing else should use gas meanwhile (stove, water heating), or only a little.\n\nStarting point: {start}\nBoiler run time since then: {hours} h",
+        "data": {
+          "meter_reading": "Gas meter reading"
+        }
+      },
+      "started": {
+        "title": "Calibration started",
+        "description": "The starting point is stored. Once the boiler has run for a few hours, enter the next meter reading."
+      },
+      "done": {
+        "title": "Calibration finished",
+        "description": "The boiler burns {rate} m³ of gas per hour of running (about {kw} kW on average). Consumption is now calculated with this value; the total so far stays. This reading is also the starting point of the next calibration."
+      }
+    },
+    "error": {
+      "not_loaded": "The integration is not loaded, try again in a moment.",
+      "too_short": "The boiler has not run for at least {min_hours} h since the starting point. Wait longer."
+    }
+  }
+}
