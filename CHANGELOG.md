@@ -4,6 +4,13 @@ Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHAN
 automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
 může se mezi menšími verzemi změnit i chování entit.
 
+## [0.1.1](https://github.com/Mejroo/home-energy-insights/compare/v0.1.0...v0.1.1) (2026-12-02)
+
+
+### Dokumentace
+
+* instalace přes Marketplace (HA 2026.11+) ([3d663b4](https://github.com/Mejroo/home-energy-insights/commit/3d663b4399b6b26c657a7980427d7654e320fa92))
+
 ## 0.1.0 (2026-12-02)
 
 
