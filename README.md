@@ -39,7 +39,11 @@ Jako vstup (**Kotel**) poslouží:
 - **binární senzor, spínač nebo pomocník** – zapnuto = kotel topí,
 - **termostat** (`climate`) – topí, když hlásí, že právě topí (`hvac_action: heating`),
 - **senzor doby provozu** v hodinách, minutách, sekundách nebo dnech – přičítá se jen přírůstek;
-  když se počítadlo vynuluje, počítá se dál od nové hodnoty.
+  když se počítadlo vynuluje, počítá se dál od nové hodnoty. Přírůstek větší, než kolik od
+  posledního čtení uplynulo času, je chyba počítadla a nezapočítá se (zapíše se varování do logu).
+
+Pokud máte na výběr, je přesnější **binární senzor sepnutí kotle** – počítadla provozu se často
+aktualizují jen po celých minutách nebo hodinách.
 
 Doba, kdy Home Assistant neběžel, se nezapočítá. Součty přežijí restart.
 

@@ -13,7 +13,7 @@ from homeassistant.helpers.event import async_track_state_change_event, async_tr
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, SAVE_DELAY, STORAGE_VERSION, TICK_SECONDS
+from .const import COUNTER_MARGIN_HOURS, DOMAIN, SAVE_DELAY, STORAGE_VERSION, TICK_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -76,6 +76,7 @@ class GasHeatingTracker:
         self.gas_kwh = 0.0
         # Poslední hodnota čítače (u senzoru doby provozu) – výchozí bod pro přírůstek.
         self.last_counter: float | None = None
+        self.last_counter_time: datetime | None = None
         # Začátek období pro náklady: {"today": {"key": "2026-12-02", "kwh": 12.3}, ...}
         self.period_start: dict[str, dict[str, Any]] = {}
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
@@ -97,13 +98,28 @@ class GasHeatingTracker:
         if self.rate is not None:
             self.gas_kwh += hours * self.rate * self.kwh_per_m3
 
-    def update_counter(self, value: float | None) -> None:
-        """Nová hodnota čítače: přičte kladný přírůstek; pokles (vynulování) jen posune výchozí bod."""
+    def update_counter(self, value: float | None, now: datetime) -> None:
+        """Nová hodnota čítače: přičte kladný přírůstek; pokles (vynulování) jen posune výchozí bod.
+
+        Přírůstek větší, než kolik od posledního čtení uplynulo času (+ rezerva), je chyba
+        počítadla (skok) a nezapočítá se – jen se posune výchozí bod.
+        """
         if value is None:
             return
         if self.last_counter is not None and value > self.last_counter:
-            self.add_hours(value - self.last_counter)
+            delta = value - self.last_counter
+            elapsed = (now - self.last_counter_time).total_seconds() / 3600 if self.last_counter_time else 0.0
+            if delta <= elapsed + COUNTER_MARGIN_HOURS:
+                self.add_hours(delta)
+            else:
+                _LOGGER.warning(
+                    "%s: počítadlo provozu skočilo o %.2f h za %.2f h, přírůstek se nezapočítá",
+                    self.source,
+                    delta,
+                    elapsed,
+                )
         self.last_counter = value
+        self.last_counter_time = now
 
     def roll_periods(self, now: datetime) -> None:
         """Na začátku dne nebo měsíce (a po prvním spuštění) se náklady počítají od současného součtu."""
@@ -124,11 +140,13 @@ class GasHeatingTracker:
             self.run_hours = float(data.get("run_hours", 0.0))
             self.gas_kwh = float(data.get("gas_kwh", 0.0))
             self.last_counter = data.get("last_counter")
+            if stamp := data.get("last_counter_time"):
+                self.last_counter_time = dt_util.parse_datetime(stamp)
             self.period_start = data.get("period_start", {})
         self.roll_periods(dt_util.now())
         state = self.hass.states.get(self.source)
         if self.counter_mode:
-            self.update_counter(counter_hours(state))
+            self.update_counter(counter_hours(state), dt_util.utcnow())
         elif is_heating(state):
             # Doba, kdy HA neběželo, se nepočítá – kotel se bere jako zapnutý od teď.
             self._on_since = dt_util.utcnow()
@@ -162,7 +180,7 @@ class GasHeatingTracker:
         new = event.data["new_state"]
         now = dt_util.utcnow()
         if self.counter_mode:
-            self.update_counter(counter_hours(new))
+            self.update_counter(counter_hours(new), now)
         else:
             self._flush_running(now)
             self._on_since = now if is_heating(new) else None
@@ -191,6 +209,7 @@ class GasHeatingTracker:
             "run_hours": self.run_hours,
             "gas_kwh": self.gas_kwh,
             "last_counter": self.last_counter,
+            "last_counter_time": self.last_counter_time.isoformat() if self.last_counter_time else None,
             "period_start": self.period_start,
         }
 

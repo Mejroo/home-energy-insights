@@ -107,19 +107,33 @@ async def test_climate_source_uses_hvac_action(hass: HomeAssistant, freezer: Fro
     assert _value(hass, HOURS) == 0.5
 
 
-async def test_counter_source_adds_only_increments(hass: HomeAssistant) -> None:
+async def _counter(hass: HomeAssistant, freezer: FrozenDateTimeFactory, minutes_later: int, value: str, unit: str = "min") -> None:
+    freezer.tick(timedelta(minutes=minutes_later))
+    hass.states.async_set(COUNTER, value, {"unit_of_measurement": unit})
+    await hass.async_block_till_done()
+
+
+async def test_counter_source_adds_only_increments(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     hass.states.async_set(COUNTER, "100", {"unit_of_measurement": "min"})
     await _setup(hass, COUNTER, **{CONF_RATE: 0.6})
-    hass.states.async_set(COUNTER, "130", {"unit_of_measurement": "min"})
-    await hass.async_block_till_done()
-    hass.states.async_set(COUNTER, "5", {"unit_of_measurement": "min"})  # vynulování počítadla
-    await hass.async_block_till_done()
+    await _counter(hass, freezer, 30, "130")
+    await _counter(hass, freezer, 1, "5")  # vynulování počítadla
     hass.states.async_set(COUNTER, "unavailable")
     await hass.async_block_till_done()
-    hass.states.async_set(COUNTER, "35", {"unit_of_measurement": "min"})
-    await hass.async_block_till_done()
+    await _counter(hass, freezer, 40, "35")
     assert _value(hass, HOURS) == 1.0
     assert _value(hass, ENERGY) == 6.0
+
+
+async def test_counter_jump_is_ignored(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Skok počítadla (např. +156 h během minuty) se nezapočítá, další přírůstky ano."""
+    hass.states.async_set(COUNTER, "99.5", {"unit_of_measurement": "h"})
+    await _setup(hass, COUNTER, **{CONF_RATE: 1.0})
+    await _counter(hass, freezer, 30, "100", "h")
+    await _counter(hass, freezer, 1, "256", "h")  # chybné čtení počítadla
+    await _counter(hass, freezer, 30, "256.5", "h")
+    await _counter(hass, freezer, 2 * 60, "258.5", "h")  # dlouhý chod mezi čteními je v pořádku
+    assert _value(hass, HOURS) == 3.0
 
 
 async def test_energy_unavailable_without_rate_and_no_cost_without_price(hass: HomeAssistant) -> None:
