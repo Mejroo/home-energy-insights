@@ -1,6 +1,6 @@
 # Energie domu pro Home Assistant
 
-[![HACS](https://img.shields.io/badge/HACS-vlastní%20repozitář-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![Marketplace](https://img.shields.io/badge/Marketplace-vlastní%20repozitář-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Mejroo&repository=home-energy-insights&category=integration)
 [![Vydání](https://img.shields.io/github/v/release/Mejroo/home-energy-insights)](https://github.com/Mejroo/home-energy-insights/releases)
 [![Kontrola](https://github.com/Mejroo/home-energy-insights/actions/workflows/validate.yml/badge.svg)](https://github.com/Mejroo/home-energy-insights/actions/workflows/validate.yml)
 [![Licence](https://img.shields.io/github/license/Mejroo/home-energy-insights)](LICENSE)
@@ -58,8 +58,11 @@ který nahradil HACS a převzal i jeho repozitáře.
 
 1. Klikněte na tlačítko výše. Marketplace nabídne přidání repozitáře jako vlastního
    (vyžaduje propojení s GitHubem).
+
+   Nebo ručně: **Nastavení → Marketplace → ⋮ → Add from a GitHub link** a vložte
+   `https://github.com/Mejroo/home-energy-insights`.
 2. Nainstalujte **Energie domu**. Integrace se nastavuje v uživatelském rozhraní, takže se
-   načte bez restartu.
+   načte bez restartu a hned nabídne nastavení.
 
 ### HACS (Home Assistant do verze 2026.10)
 
