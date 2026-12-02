@@ -49,7 +49,19 @@ Doba, kdy Home Assistant neběžel, se nezapočítá. Součty přežijí restart
 
 ## Instalace
 
-### HACS (doporučeno)
+### Marketplace (Home Assistant 2026.11 a novější, doporučeno)
+
+Od verze 2026.11 má Home Assistant vestavěný **Marketplace** (**Nastavení → Marketplace**),
+který nahradil HACS a převzal i jeho repozitáře.
+
+[![Otevřít v Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Mejroo&repository=home-energy-insights&category=integration)
+
+1. Klikněte na tlačítko výše. Marketplace nabídne přidání repozitáře jako vlastního
+   (vyžaduje propojení s GitHubem).
+2. Nainstalujte **Energie domu**. Integrace se nastavuje v uživatelském rozhraní, takže se
+   načte bez restartu.
+
+### HACS (Home Assistant do verze 2026.10)
 
 [![Otevřít v HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Mejroo&repository=home-energy-insights&category=integration)
 

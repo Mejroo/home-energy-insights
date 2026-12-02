@@ -1,4 +1,8 @@
-# Changelog
+# Změny
+
+Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHANGELOG vzniká
+automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
+může se mezi menšími verzemi změnit i chování entit.
 
 ## 0.1.0 (2026-12-02)
 
@@ -12,9 +16,3 @@
 ### Údržba
 
 * první vydání jako 0.1.0 ([6da2e55](https://github.com/Mejroo/home-energy-insights/commit/6da2e55eb68b0da1e06ddea8e2d14bda33864928))
-
-## Změny
-
-Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHANGELOG vzniká
-automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
-může se mezi menšími verzemi změnit i chování entit.
