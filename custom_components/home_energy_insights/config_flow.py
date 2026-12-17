@@ -17,21 +17,41 @@ from .const import (
     CONF_CAL_HOURS,
     CONF_CAL_METER,
     CONF_CAL_TIME,
+    CONF_DRIVER,
+    CONF_KIND,
     CONF_KWH_PER_M3,
     CONF_MODULE,
     CONF_PRICE,
     CONF_RATE,
+    CONF_READING,
     CONF_SOURCE,
+    CONF_UNIT_PRICE,
     DEFAULT_KWH_PER_M3,
     DOMAIN,
+    METER_KINDS,
     MODULE_GAS_HEATING,
+    MODULE_METER,
     MODULES,
 )
 from .tracker import UNIT_TO_HOURS
 
 CONF_METER = "meter_reading"
 SOURCE_DOMAINS = ["binary_sensor", "switch", "input_boolean", "climate", "sensor"]
-OPTIONAL_KEYS = (CONF_RATE, CONF_PRICE)
+READING_DOMAINS = ["input_number", "number", "sensor"]
+DRIVER_DOMAINS = ["binary_sensor", "switch", "input_boolean", "climate"]
+
+
+def _meter_fields(values: dict[str, Any]) -> dict[Any, Any]:
+    """Hnací entita a cena za jednotku – společné pro přidání měřiče i volby."""
+    return {
+        vol.Optional(CONF_DRIVER, description={"suggested_value": values.get(CONF_DRIVER)}): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=DRIVER_DOMAINS)
+        ),
+        vol.Optional(CONF_UNIT_PRICE, description={"suggested_value": values.get(CONF_UNIT_PRICE)}): _number(
+            0, 1000, "any", "/jednotka"
+        ),
+    }
+OPTIONAL_KEYS = (CONF_RATE, CONF_PRICE, CONF_DRIVER, CONF_UNIT_PRICE)
 
 
 def _number(minimum: float, maximum: float, step: float | str, unit: str) -> selector.NumberSelector:
@@ -73,6 +93,31 @@ class HomeEnergyConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_show_menu(step_id="user", menu_options=MODULES)
 
+    async def async_step_meter(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Měřič s odhadem: entita s ručním odečtem, druh a volitelně hnací entita a cena."""
+        if user_input is not None:
+            reading = user_input[CONF_READING]
+            await self.async_set_unique_id(f"{MODULE_METER}_{reading}")
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title=user_input[CONF_NAME],
+                data={CONF_MODULE: MODULE_METER, CONF_KIND: user_input[CONF_KIND], CONF_READING: reading},
+                options=_clean({k: user_input.get(k) for k in (CONF_DRIVER, CONF_UNIT_PRICE)}),
+            )
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_NAME): str,
+                vol.Required(CONF_KIND, default="gas"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(options=list(METER_KINDS), translation_key="kind")
+                ),
+                vol.Required(CONF_READING): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain=READING_DOMAINS)
+                ),
+                **_meter_fields({}),
+            }
+        )
+        return self.async_show_form(step_id="meter", data_schema=schema)
+
     async def async_step_gas_heating(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -110,7 +155,17 @@ class HomeEnergyOptionsFlow(OptionsFlow):
     _result: dict[str, Any]
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if self.config_entry.data.get(CONF_MODULE) == MODULE_METER:
+            return await self.async_step_meter_settings()
         return self.async_show_menu(step_id="init", menu_options=["settings", "calibration"])
+
+    async def async_step_meter_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Měřič: hnací entita a cena; vymazané pole se odebere."""
+        if user_input is not None:
+            return self.async_create_entry(data=_clean(user_input))
+        return self.async_show_form(
+            step_id="meter_settings", data_schema=vol.Schema(_meter_fields(dict(self.config_entry.options)))
+        )
 
     async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         options = self.config_entry.options

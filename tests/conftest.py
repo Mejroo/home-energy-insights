@@ -4,6 +4,6 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Povolí načtení integrace z custom_components."""
+def auto_enable_custom_integrations(recorder_mock, enable_custom_integrations):
+    """Povolí načtení integrace z custom_components; recorder je její závislost (statistiky)."""
     yield

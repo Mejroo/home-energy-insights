@@ -14,12 +14,46 @@ Integrace ukazuje, kolik energie a peněz domácnost spotřebuje, a to i bez chy
 Nezávisí na konkrétním zařízení: vstupem jsou libovolné entity, které už v Home Assistantu máte
 (termostat, relé kotle, počítadlo hodin provozu).
 
-Je rozdělená na **moduly** – v Home Assistantu přidáte zdroj, který chcete sledovat. Zatím je
-k dispozici **Topení plynem**, další (elektřina, voda) přibudou.
+Je rozdělená na **moduly** – v Home Assistantu přidáte zdroj, který chcete sledovat:
+
+- **Měřič s odhadem** – plynoměr, elektroměr nebo vodoměr, ze kterého zapisujete ruční odečty,
+- **Topení plynem** – spotřeba plynu z doby chodu kotle.
 
 Integrace nic neovládá a nikam se nepřipojuje; jen počítá z hodnot v Home Assistantu.
 
 ## Funkce
+
+### Měřič s odhadem
+
+Pro měřiče, které čtete ručně. Stav měřiče mezi odečty roste podle trendu, takže grafy,
+`utility_meter` i Energetický panel ukazují průběžnou spotřebu místo nuly a jednoho velkého skoku
+v den odečtu.
+
+| Entita | Popis |
+|---|---|
+| Stav (odhad) | stav měřiče teď; roste plynule a nikdy neklesá ani neskáče – hodí se pro `utility_meter` |
+| Náklady dnes, Náklady tento měsíc | jen když je zadaná cena za jednotku |
+
+Integrace navíc zapisuje vlastní **statistiku pro Energetický panel** (`home_energy_insights:meter_…`,
+název podle měřiče).
+
+Jak to počítá:
+
+- **Trend** je průměrná spotřeba mezi posledními odečty (aspoň za 7 dní, pokud jsou k dispozici).
+- S **hnací entitou** (např. `binary_sensor` kotle u plynu) roste odhad jen ve chvíli, kdy je zapnutá,
+  a trend se počítá na hodinu jejího chodu. Bez ní roste rovnoměrně v čase.
+- Po **novém odečtu**:
+  - entita *Stav (odhad)* rozdíl dožene pozvolna, zhruba do jednoho dne, bez skoku,
+  - statistika pro Energetický panel se od minulého odečtu **zpětně přepíše**, aby přesně
+    seděla s oběma odečty. Rozdíl se rozdělí podle průběhu odhadu, u plynu s kotlem tedy do hodin,
+    kdy kotel topil.
+- Hodnota **menší** než poslední odečet se bere jako oprava překlepu v posledním odečtu.
+- Při **prvním spuštění** se z historie Home Assistantu načtou dřívější odečty (až rok zpět)
+  a statistika se mezi nimi dopočítá rovnoměrně.
+
+Do Energetického panelu přidejte statistiku měřiče (ne entitu *Stav (odhad)*). Entita nemá
+dlouhodobé statistiky záměrně: rozdíl po odečtu dohání postupně, takže by se v panelu
+započítal dvakrát.
 
 ### Topení plynem
 
@@ -86,6 +120,19 @@ Nebo ručně:
 
 [![Přidat integraci](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=home_energy_insights)
 
+### Měřič s odhadem
+
+1. Vytvořte pomocníka **Číslo** (`input_number`, režim vstupního pole), do kterého budete zapisovat
+   stav měřiče. Stačí i jakýkoli jiný senzor nebo entita `number` se stavem měřiče.
+2. **Nastavení → Zařízení a služby → Přidat integraci → Energie domu → Měřič s odhadem**.
+3. Zadejte název, druh (plyn m³, elektřina kWh, voda m³), entitu s odečtem a nepovinně hnací
+   entitu a cenu za jednotku.
+4. V **Nastavení → Panely → Energie** přidejte statistiku se stejným názvem jako měřič.
+
+Pro každý měřič přidejte integraci znovu. Hnací entitu a cenu jde změnit v **Konfigurovat**.
+
+### Topení plynem
+
 1. **Nastavení → Zařízení a služby → Přidat integraci**.
 2. Vyhledejte **Energie domu** a vyberte **Topení plynem**.
 3. Vyberte entitu kotle a doplňte:
@@ -97,7 +144,7 @@ Nebo ručně:
 Hodnoty jde kdykoli změnit v **Konfigurovat → Nastavení**. Změna ceny nebo spotřeby kotle se
 projeví jen u nové spotřeby; dosavadní součty zůstanou.
 
-### Kalibrace podle plynoměru
+#### Kalibrace podle plynoměru
 
 1. **Konfigurovat → Kalibrace podle plynoměru** a zapište stav plynoměru (m³). Uloží se výchozí bod.
 2. Až kotel poběží aspoň 5 hodin, zapište další stav plynoměru. Integrace spočítá, kolik m³ kotel
@@ -124,7 +171,7 @@ projeví jen u nové spotřeby; dosavadní součty zůstanou.
 - efektivita topení podle venkovní teploty (denostupně, spotřeba na denostupeň),
 - útlum topení podle přítomnosti,
 - detekce otevřeného okna,
-- modul Elektřina.
+- rozpad spotřeby elektřiny podle měřených spotřebičů.
 
 Nápad nebo chyba? Založte [issue](https://github.com/Mejroo/home-energy-insights/issues),
 postup pro přispěvatele je v [CONTRIBUTING.md](CONTRIBUTING.md).

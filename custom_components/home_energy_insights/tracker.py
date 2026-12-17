@@ -129,9 +129,14 @@ class GasHeatingTracker:
             if start is None or start.get("key") != key or start.get("kwh", 0) > self.gas_kwh:
                 self.period_start[period] = {"key": key, "kwh": self.gas_kwh}
 
-    def period_kwh(self, period: str) -> float | None:
+    def period_usage(self, period: str) -> float | None:
+        """Spotřeba (kWh) od začátku dne nebo měsíce."""
         start = self.period_start.get(period)
         return None if start is None else self.gas_kwh - start["kwh"]
+
+    @property
+    def cost_available(self) -> bool:
+        return self.rate is not None
 
     # --- životní cyklus -----------------------------------------------------
 

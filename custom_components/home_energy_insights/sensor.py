@@ -1,4 +1,4 @@
-"""Senzory modulu Topení plynem: doba chodu kotle, spotřeba plynu a náklady dnes a tento měsíc."""
+"""Senzory: Topení plynem (doba chodu kotle, spotřeba plynu) a Měřič s odhadem (stav); náklady dnes a tento měsíc."""
 
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from . import HomeEnergyConfigEntry
-from .const import CONF_PRICE, DOMAIN
+from .const import CONF_KIND, CONF_PRICE, CONF_UNIT_PRICE, DOMAIN, METER_KINDS
+from .meter import MeterTracker
 from .tracker import PERIODS, GasHeatingTracker
 
 
@@ -22,8 +23,14 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: HomeEnergyConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     tracker = entry.runtime_data
-    entities: list[SensorEntity] = [RunHoursSensor(entry, tracker), GasEnergySensor(entry, tracker)]
-    if (price := entry.options.get(CONF_PRICE)) is not None:
+    entities: list[SensorEntity]
+    if isinstance(tracker, MeterTracker):
+        entities = [MeterStateSensor(entry, tracker, entry.data[CONF_KIND])]
+        price = entry.options.get(CONF_UNIT_PRICE)
+    else:
+        entities = [RunHoursSensor(entry, tracker), GasEnergySensor(entry, tracker)]
+        price = entry.options.get(CONF_PRICE)
+    if price is not None:
         entities += [CostSensor(entry, tracker, price, period) for period in PERIODS]
     else:
         # Bez ceny se náklady nepočítají; entity z dřívějška se odeberou, aby nezůstaly nedostupné.
@@ -38,7 +45,7 @@ class HeatingEntity(SensorEntity):
     _attr_has_entity_name = True
     _attr_should_poll = False
 
-    def __init__(self, entry: HomeEnergyConfigEntry, tracker: GasHeatingTracker, key: str) -> None:
+    def __init__(self, entry: HomeEnergyConfigEntry, tracker: Any, key: str) -> None:
         self._tracker = tracker
         self._attr_translation_key = key
         self._attr_unique_id = f"{entry.entry_id}_{key}"
@@ -46,7 +53,6 @@ class HeatingEntity(SensorEntity):
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
             entry_type=DeviceEntryType.SERVICE,
-            translation_key="gas_heating",
         )
 
     async def async_added_to_hass(self) -> None:
@@ -108,14 +114,14 @@ class GasEnergySensor(HeatingEntity):
 
 
 class CostSensor(HeatingEntity):
-    """Náklady na topení za dnešek nebo za tento měsíc podle ceny za kWh z nastavení."""
+    """Náklady za dnešek nebo za tento měsíc podle ceny za jednotku (kWh, m³) z nastavení."""
 
     _attr_icon = "mdi:cash"
     _attr_device_class = SensorDeviceClass.MONETARY
     _attr_state_class = SensorStateClass.TOTAL
     _attr_suggested_display_precision = 2
 
-    def __init__(self, entry: HomeEnergyConfigEntry, tracker: GasHeatingTracker, price: float, period: str) -> None:
+    def __init__(self, entry: HomeEnergyConfigEntry, tracker: Any, price: float, period: str) -> None:
         super().__init__(entry, tracker, f"cost_{period}")
         self._price = price
         self._period = period
@@ -126,12 +132,12 @@ class CostSensor(HeatingEntity):
 
     @property
     def available(self) -> bool:
-        return self._tracker.rate is not None and self._tracker.period_kwh(self._period) is not None
+        return self._tracker.cost_available and self._tracker.period_usage(self._period) is not None
 
     @property
     def native_value(self) -> float | None:
-        kwh = self._tracker.period_kwh(self._period)
-        return None if kwh is None else round(kwh * self._price, 2)
+        usage = self._tracker.period_usage(self._period)
+        return None if usage is None else round(usage * self._price, 2)
 
     @property
     def last_reset(self) -> datetime:
@@ -140,5 +146,43 @@ class CostSensor(HeatingEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        kwh = self._tracker.period_kwh(self._period)
-        return {"kwh": None if kwh is None else round(kwh, 3), "price_per_kwh": self._price}
+        usage = self._tracker.period_usage(self._period)
+        return {"usage": None if usage is None else round(usage, 3), "price_per_unit": self._price}
+
+
+class MeterStateSensor(HeatingEntity):
+    """Stav měřiče s odhadem mezi odečty – roste plynule, po odečtu dožene rozdíl bez skoku.
+
+    Nemá state_class: do Energetického panelu patří statistika integrace (přepisovaná zpětně
+    po odečtu), ne tato entita – jinak by se rozdíl započítal dvakrát. Hodí se pro utility_meter.
+    """
+
+    _attr_icon = "mdi:counter"
+    _attr_suggested_display_precision = 3
+
+    def __init__(self, entry: HomeEnergyConfigEntry, tracker: MeterTracker, kind: str) -> None:
+        super().__init__(entry, tracker, "meter_state")
+        info = METER_KINDS[kind]
+        self._attr_device_class = SensorDeviceClass(info["device_class"])
+        self._attr_native_unit_of_measurement = info["unit"]
+
+    @property
+    def available(self) -> bool:
+        return self._tracker.live is not None
+
+    @property
+    def native_value(self) -> float | None:
+        return None if self._tracker.live is None else round(self._tracker.live, 4)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        tracker = self._tracker
+        last = tracker.last_reading
+        target = tracker.target(dt_util.utcnow())
+        return {
+            "last_reading": last["v"] if last else None,
+            "last_reading_time": last["t"] if last else None,
+            "estimate": None if target is None else round(target, 4),
+            "rate_per_hour": None if tracker.rate is None else round(tracker.rate, 5),
+            "statistic_id": tracker.statistic_id,
+        }

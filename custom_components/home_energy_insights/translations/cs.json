@@ -5,6 +5,7 @@
         "title": "Energie domu",
         "description": "Vyberte, co chcete sledovat.",
         "menu_options": {
+          "meter": "Měřič s odhadem (plyn, elektřina, voda)",
           "gas_heating": "Topení plynem"
         }
       },
@@ -24,18 +25,29 @@
           "m3_per_hour": "Kolik m³ plynu kotel spotřebuje za hodinu chodu. Nechte prázdné, pokud ji zjistíte kalibrací.",
           "price_per_kwh": "Celková cena za kWh včetně distribuce a DPH v měně Home Assistantu. Bez ceny se náklady nepočítají."
         }
+      },
+      "meter": {
+        "title": "Měřič s odhadem",
+        "description": "Stav měřiče mezi ručními odečty roste podle trendu. Po novém odečtu se odhad srovná bez skoku a statistika pro Energetický panel se od minulého odečtu přepíše tak, aby přesně seděla.",
+        "data": {
+          "name": "Název",
+          "kind": "Druh",
+          "reading_entity": "Odečet",
+          "driver_entity": "Hnací entita",
+          "price_per_unit": "Cena za jednotku"
+        },
+        "data_description": {
+          "reading_entity": "Entita, do které zapisujete stav měřiče (např. pomocník číslo). Menší hodnota než poslední odečet se bere jako oprava překlepu.",
+          "driver_entity": "Nepovinné. Odhad pak roste jen ve chvíli, kdy je zapnutá (např. kotel u plynu); jinak roste rovnoměrně v čase.",
+          "price_per_unit": "Nepovinné. Cena za kWh nebo m³ včetně všech poplatků v měně Home Assistantu."
+        }
       }
     },
     "error": {
       "not_duration": "Senzor musí udávat dobu provozu v hodinách, minutách, sekundách nebo dnech."
     },
     "abort": {
-      "already_configured": "Tento kotel už je přidaný."
-    }
-  },
-  "device": {
-    "gas_heating": {
-      "name": "Topení plynem"
+      "already_configured": "Tento zdroj už je přidaný."
     }
   },
   "entity": {
@@ -51,6 +63,9 @@
       },
       "cost_month": {
         "name": "Náklady tento měsíc"
+      },
+      "meter_state": {
+        "name": "Stav (odhad)"
       }
     }
   },
@@ -90,11 +105,31 @@
       "done": {
         "title": "Kalibrace dokončena",
         "description": "Kotel spotřebuje {rate} m³ plynu za hodinu chodu (průměrně {kw} kW). Od teď se spotřeba počítá s touto hodnotou; dosavadní součet se nemění. Tento odečet je zároveň výchozím bodem další kalibrace."
+      },
+      "meter_settings": {
+        "title": "Nastavení měřiče",
+        "data": {
+          "driver_entity": "Hnací entita",
+          "price_per_unit": "Cena za jednotku"
+        },
+        "data_description": {
+          "driver_entity": "Nepovinné. Odhad pak roste jen ve chvíli, kdy je zapnutá (např. kotel u plynu); jinak roste rovnoměrně v čase.",
+          "price_per_unit": "Nepovinné. Cena za kWh nebo m³ včetně všech poplatků v měně Home Assistantu."
+        }
       }
     },
     "error": {
       "not_loaded": "Integrace není načtená, zkuste to za chvíli znovu.",
       "too_short": "Od výchozího bodu kotel neběžel aspoň {min_hours} h. Počkejte déle."
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "gas": "Plyn (m³)",
+        "electricity": "Elektřina (kWh)",
+        "water": "Voda (m³)"
+      }
     }
   }
 }

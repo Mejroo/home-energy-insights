@@ -5,6 +5,7 @@
         "title": "Home energy",
         "description": "Choose what you want to track.",
         "menu_options": {
+          "meter": "Meter with estimate (gas, electricity, water)",
           "gas_heating": "Gas heating"
         }
       },
@@ -24,18 +25,29 @@
           "m3_per_hour": "How many m³ of gas the boiler burns per hour of running. Leave empty if you calibrate it.",
           "price_per_kwh": "Total price per kWh including distribution and VAT in your Home Assistant currency. Costs are not calculated without a price."
         }
+      },
+      "meter": {
+        "title": "Meter with estimate",
+        "description": "The meter value grows between manual readings by the trend. After a new reading the estimate catches up without a jump, and the Energy dashboard statistic is rewritten since the previous reading to match exactly.",
+        "data": {
+          "name": "Name",
+          "kind": "Kind",
+          "reading_entity": "Reading",
+          "driver_entity": "Driving entity",
+          "price_per_unit": "Price per unit"
+        },
+        "data_description": {
+          "reading_entity": "Entity you enter the meter reading into (e.g. a number helper). A value lower than the last reading is treated as a typo fix.",
+          "driver_entity": "Optional. The estimate then grows only while it is on (e.g. the boiler for gas); otherwise it grows evenly over time.",
+          "price_per_unit": "Optional. Price per kWh or m³ including all fees in your Home Assistant currency."
+        }
       }
     },
     "error": {
       "not_duration": "The sensor must report run time in hours, minutes, seconds or days."
     },
     "abort": {
-      "already_configured": "This boiler is already added."
-    }
-  },
-  "device": {
-    "gas_heating": {
-      "name": "Gas heating"
+      "already_configured": "This source is already added."
     }
   },
   "entity": {
@@ -51,6 +63,9 @@
       },
       "cost_month": {
         "name": "Cost this month"
+      },
+      "meter_state": {
+        "name": "Value (estimate)"
       }
     }
   },
@@ -90,11 +105,31 @@
       "done": {
         "title": "Calibration finished",
         "description": "The boiler burns {rate} m³ of gas per hour of running (about {kw} kW on average). Consumption is now calculated with this value; the total so far stays. This reading is also the starting point of the next calibration."
+      },
+      "meter_settings": {
+        "title": "Meter settings",
+        "data": {
+          "driver_entity": "Driving entity",
+          "price_per_unit": "Price per unit"
+        },
+        "data_description": {
+          "driver_entity": "Optional. The estimate then grows only while it is on (e.g. the boiler for gas); otherwise it grows evenly over time.",
+          "price_per_unit": "Optional. Price per kWh or m³ including all fees in your Home Assistant currency."
+        }
       }
     },
     "error": {
       "not_loaded": "The integration is not loaded, try again in a moment.",
       "too_short": "The boiler has not run for at least {min_hours} h since the starting point. Wait longer."
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "gas": "Gas (m³)",
+        "electricity": "Electricity (kWh)",
+        "water": "Water (m³)"
+      }
     }
   }
 }

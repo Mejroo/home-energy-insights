@@ -5,7 +5,9 @@
     "@Mejroo"
   ],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": [
+    "recorder"
+  ],
   "documentation": "https://github.com/Mejroo/home-energy-insights",
   "integration_type": "service",
   "iot_class": "calculated",

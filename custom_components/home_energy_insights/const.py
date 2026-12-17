@@ -4,10 +4,23 @@ from __future__ import annotations
 
 DOMAIN = "home_energy_insights"
 
-# Typy zdrojů (moduly). Další (elektřina, voda) přibudou jako nové hodnoty.
+# Typy zdrojů (moduly).
 CONF_MODULE = "module"
 MODULE_GAS_HEATING = "gas_heating"
-MODULES = [MODULE_GAS_HEATING]
+MODULE_METER = "meter"
+MODULES = [MODULE_METER, MODULE_GAS_HEATING]
+
+# Měřič s odhadem
+CONF_KIND = "kind"
+CONF_READING = "reading_entity"
+CONF_DRIVER = "driver_entity"
+CONF_UNIT_PRICE = "price_per_unit"
+# Druh měřiče: jednotka, třída jednotky statistiky a device_class živé entity.
+METER_KINDS = {
+    "gas": {"unit": "m³", "unit_class": "volume", "device_class": "gas"},
+    "electricity": {"unit": "kWh", "unit_class": "energy", "device_class": "energy"},
+    "water": {"unit": "m³", "unit_class": "volume", "device_class": "water"},
+}
 
 # Topení plynem
 CONF_SOURCE = "source_entity"
