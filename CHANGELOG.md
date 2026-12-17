@@ -4,6 +4,19 @@ Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHAN
 automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
 může se mezi menšími verzemi změnit i chování entit.
 
+## [0.2.0](https://github.com/Mejroo/home-energy-insights/compare/v0.1.0...v0.2.0) (2026-12-17)
+
+
+### Nové funkce
+
+* měřič s odhadem pro plyn, elektřinu a vodu ([d87acb7](https://github.com/Mejroo/home-energy-insights/commit/d87acb723863dbf03e9fe1808111a0613fab41aa))
+
+
+### Dokumentace
+
+* instalace přes Marketplace (HA 2026.11+) ([3d663b4](https://github.com/Mejroo/home-energy-insights/commit/3d663b4399b6b26c657a7980427d7654e320fa92))
+* Marketplace jako hlavní způsob instalace ([2eccfed](https://github.com/Mejroo/home-energy-insights/commit/2eccfedee6517379b341899042fc1fff3f3dc67c))
+
 ## 0.1.0 (2026-12-02)
 
 
