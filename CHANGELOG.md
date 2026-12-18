@@ -4,6 +4,13 @@ Verze se řídí [sémantickým verzováním](https://semver.org/lang/cs/), CHAN
 automaticky z [conventional commitů](CONTRIBUTING.md#commity). Dokud je integrace v betě (0.x),
 může se mezi menšími verzemi změnit i chování entit.
 
+## [0.2.1](https://github.com/Mejroo/home-energy-insights/compare/v0.2.0...v0.2.1) (2026-12-18)
+
+
+### Opravy
+
+* měřič nepočítá trend z nejistého času prvního odečtu ([8836cad](https://github.com/Mejroo/home-energy-insights/commit/8836cad7b754d4f76f9a010b149c3b2f707adbef))
+
 ## [0.2.0](https://github.com/Mejroo/home-energy-insights/compare/v0.1.0...v0.2.0) (2026-12-17)
 
 
