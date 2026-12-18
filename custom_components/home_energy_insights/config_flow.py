@@ -18,6 +18,7 @@ from .const import (
     CONF_CAL_METER,
     CONF_CAL_TIME,
     CONF_DRIVER,
+    CONF_HISTORY,
     CONF_KIND,
     CONF_KWH_PER_M3,
     CONF_MODULE,
@@ -51,7 +52,7 @@ def _meter_fields(values: dict[str, Any]) -> dict[Any, Any]:
             0, 1000, "any", "/jednotka"
         ),
     }
-OPTIONAL_KEYS = (CONF_RATE, CONF_PRICE, CONF_DRIVER, CONF_UNIT_PRICE)
+OPTIONAL_KEYS = (CONF_RATE, CONF_PRICE, CONF_DRIVER, CONF_UNIT_PRICE, CONF_HISTORY)
 
 
 def _number(minimum: float, maximum: float, step: float | str, unit: str) -> selector.NumberSelector:
@@ -101,7 +102,14 @@ class HomeEnergyConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
                 title=user_input[CONF_NAME],
-                data={CONF_MODULE: MODULE_METER, CONF_KIND: user_input[CONF_KIND], CONF_READING: reading},
+                data=_clean(
+                    {
+                        CONF_MODULE: MODULE_METER,
+                        CONF_KIND: user_input[CONF_KIND],
+                        CONF_READING: reading,
+                        CONF_HISTORY: user_input.get(CONF_HISTORY),
+                    }
+                ),
                 options=_clean({k: user_input.get(k) for k in (CONF_DRIVER, CONF_UNIT_PRICE)}),
             )
         schema = vol.Schema(
@@ -113,6 +121,7 @@ class HomeEnergyConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_READING): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain=READING_DOMAINS)
                 ),
+                vol.Optional(CONF_HISTORY): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
                 **_meter_fields({}),
             }
         )

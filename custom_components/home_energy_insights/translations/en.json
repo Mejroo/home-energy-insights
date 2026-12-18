@@ -33,11 +33,13 @@
           "name": "Name",
           "kind": "Kind",
           "reading_entity": "Reading",
+          "history_entity": "Reading history from statistics",
           "driver_entity": "Driving entity",
           "price_per_unit": "Price per unit"
         },
         "data_description": {
           "reading_entity": "Entity you enter the meter reading into (e.g. a number helper). A value lower than the last reading is treated as a typo fix.",
+          "history_entity": "Optional, used only when adding. A sensor with long-term statistics that showed the meter value (e.g. a former template copy). Older readings no longer in HA history are taken from its statistics.",
           "driver_entity": "Optional. The estimate then grows only while it is on (e.g. the boiler for gas); otherwise it grows evenly over time.",
           "price_per_unit": "Optional. Price per kWh or m³ including all fees in your Home Assistant currency."
         }

@@ -40,6 +40,7 @@ název podle měřiče).
 Jak to počítá:
 
 - **Trend** je průměrná spotřeba mezi posledními odečty (aspoň za 7 dní, pokud jsou k dispozici).
+  Z odečtů vzdálených méně než den se trend nepočítá; do té doby stav stojí na posledním odečtu.
 - S **hnací entitou** (např. `binary_sensor` kotle u plynu) roste odhad jen ve chvíli, kdy je zapnutá,
   a trend se počítá na hodinu jejího chodu. Bez ní roste rovnoměrně v čase.
 - Po **novém odečtu**:
@@ -49,7 +50,10 @@ Jak to počítá:
     kdy kotel topil.
 - Hodnota **menší** než poslední odečet se bere jako oprava překlepu v posledním odečtu.
 - Při **prvním spuštění** se z historie Home Assistantu načtou dřívější odečty (až rok zpět)
-  a statistika se mezi nimi dopočítá rovnoměrně.
+  a statistika se mezi nimi dopočítá rovnoměrně. U nejstaršího nalezeného stavu není jasné,
+  kdy vznikl (historie mohla začít až restartem HA), proto se od něj trend ani statistika
+  nepočítá. Starší odečty lze doplnit z dlouhodobých statistik jiného senzoru, který stav
+  měřiče ukazoval (např. dřívější šablonová kopie) – pole *Historie odečtů ze statistik*.
 
 Do Energetického panelu přidejte statistiku měřiče (ne entitu *Stav (odhad)*). Entita nemá
 dlouhodobé statistiky záměrně: rozdíl po odečtu dohání postupně, takže by se v panelu
@@ -125,8 +129,8 @@ Nebo ručně:
 1. Vytvořte pomocníka **Číslo** (`input_number`, režim vstupního pole), do kterého budete zapisovat
    stav měřiče. Stačí i jakýkoli jiný senzor nebo entita `number` se stavem měřiče.
 2. **Nastavení → Zařízení a služby → Přidat integraci → Energie domu → Měřič s odhadem**.
-3. Zadejte název, druh (plyn m³, elektřina kWh, voda m³), entitu s odečtem a nepovinně hnací
-   entitu a cenu za jednotku.
+3. Zadejte název, druh (plyn m³, elektřina kWh, voda m³), entitu s odečtem a nepovinně
+   senzor s historií odečtů ve statistikách, hnací entitu a cenu za jednotku.
 4. V **Nastavení → Panely → Energie** přidejte statistiku se stejným názvem jako měřič.
 
 Pro každý měřič přidejte integraci znovu. Hnací entitu a cenu jde změnit v **Konfigurovat**.

@@ -33,11 +33,13 @@
           "name": "Název",
           "kind": "Druh",
           "reading_entity": "Odečet",
+          "history_entity": "Historie odečtů ze statistik",
           "driver_entity": "Hnací entita",
           "price_per_unit": "Cena za jednotku"
         },
         "data_description": {
           "reading_entity": "Entita, do které zapisujete stav měřiče (např. pomocník číslo). Menší hodnota než poslední odečet se bere jako oprava překlepu.",
+          "history_entity": "Nepovinné, použije se jen při přidání. Senzor s dlouhodobými statistikami, který ukazoval stav měřiče (např. dřívější šablonová kopie). Z jeho statistik se dopočítají starší odečty, které už v historii HA nejsou.",
           "driver_entity": "Nepovinné. Odhad pak roste jen ve chvíli, kdy je zapnutá (např. kotel u plynu); jinak roste rovnoměrně v čase.",
           "price_per_unit": "Nepovinné. Cena za kWh nebo m³ včetně všech poplatků v měně Home Assistantu."
         }

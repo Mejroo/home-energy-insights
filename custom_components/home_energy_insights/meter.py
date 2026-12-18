@@ -17,7 +17,7 @@ from typing import Any
 
 from homeassistant.components.recorder import get_instance, history
 from homeassistant.components.recorder.models import StatisticData, StatisticMeanType, StatisticMetaData
-from homeassistant.components.recorder.statistics import async_add_external_statistics
+from homeassistant.components.recorder.statistics import async_add_external_statistics, statistics_during_period
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, State, callback
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -32,6 +32,8 @@ _LOGGER = logging.getLogger(__name__)
 CATCHUP_HOURS = 24.0
 # Trend se počítá z odečtů, mezi kterými uplynulo aspoň tolik dní (jinak z nejstaršího dostupného).
 TREND_MIN_DAYS = 7
+# Kratší interval mezi odečty než tolik hodin trend nedává (např. dva odečty za jeden večer).
+TREND_MIN_HOURS = 24
 # Jak daleko do minulosti se při prvním spuštění hledají odečty v historii HA.
 BACKFILL_DAYS = 365
 
@@ -61,15 +63,18 @@ class MeterTracker:
         driver_entity: str | None,
         unit: str,
         unit_class: str | None,
+        history_entity: str | None = None,
     ) -> None:
         self.hass = hass
+        self.history_entity = history_entity
         self.name = name
         self.reading_entity = reading_entity
         self.driver_entity = driver_entity
         self.unit = unit
         self.unit_class = unit_class
         self.statistic_id = f"{DOMAIN}:meter_{entry_id.lower()}"
-        # Odečty: [{"t": ISO čas, "v": stav, "a": hodiny chodu hnací entity nebo None}]
+        # Odečty: [{"t": ISO čas, "v": stav, "a": hodiny chodu hnací entity nebo None,
+        #           "u": True = čas nejistý (první odečet z historie – stav mohl vzniknout dřív)}]
         self.readings: list[dict[str, Any]] = []
         self.activity = 0.0  # hodiny chodu hnací entity od začátku
         self.live: float | None = None  # stav živé entity (nikdy neklesá)
@@ -97,7 +102,7 @@ class MeterTracker:
         S hnací entitou se počítá za hodinu jejího chodu; dokud na to nejsou dva odečty
         s údajem o chodu (např. hned po instalaci), počítá se za hodinu času.
         """
-        if len(self.readings) < 2:
+        if len(self.readings) < 2 or self.readings[-1].get("u"):
             return None
         last = self.readings[-1]
         last_time = dt_util.parse_datetime(last["t"])
@@ -108,10 +113,12 @@ class MeterTracker:
             for reading in reversed(self.readings[:-1]):
                 if by_driver and reading.get("a") is None:
                     break
+                if reading.get("u"):
+                    continue
                 base = reading
                 if last_time - dt_util.parse_datetime(reading["t"]) >= timedelta(days=TREND_MIN_DAYS):
                     break
-            if base is None:
+            if base is None or last_time - dt_util.parse_datetime(base["t"]) < timedelta(hours=TREND_MIN_HOURS):
                 continue
             if by_driver:
                 span = float(last["a"]) - float(base["a"])
@@ -337,7 +344,7 @@ class MeterTracker:
     def rewrite_since(self, previous: dict[str, Any] | None) -> None:
         """Po odečtu přepíše hodiny od předchozího odečtu tak, aby seděly s oběma odečty."""
         last = self.last_reading
-        if previous is None or last is None or self.stat_hour is None:
+        if previous is None or previous.get("u") or last is None or self.stat_hour is None:
             return
         start = hour_floor(dt_util.parse_datetime(previous["t"]))
         hours = int((self.stat_hour - start).total_seconds() // 3600)
@@ -364,34 +371,48 @@ class MeterTracker:
         self._import(values)
         self._trim_rows()
     async def _async_backfill(self, now: datetime) -> None:
-        """První spuštění: odečty z historie HA a z nich rovnoměrná hodinová statistika."""
+        """První spuštění: odečty z dlouhodobé statistiky (volitelná entita) a z historie HA.
+
+        U nejstaršího nalezeného odečtu není jisté, kdy stav vznikl (historie mohla začít
+        až restartem HA), proto se z něj nepočítá trend ani statistika – ta začíná
+        až prvním intervalem s jistým začátkem.
+        """
         start = now - timedelta(days=BACKFILL_DAYS)
+        found: list[tuple[datetime, float]] = []
+        if self.history_entity:
+            stats = await get_instance(self.hass).async_add_executor_job(
+                statistics_during_period, self.hass, start, now, {self.history_entity}, "hour", None, {"state"}
+            )
+            for row in stats.get(self.history_entity, []):
+                if row.get("state") is not None:
+                    found.append((dt_util.utc_from_timestamp(row["start"]), float(row["state"])))
         changes = await get_instance(self.hass).async_add_executor_job(
             history.state_changes_during_period, self.hass, start, now, self.reading_entity, True, False, None, True
         )
-        readings: list[dict[str, Any]] = []
         for state in changes.get(self.reading_entity, []):
             value = reading_value(state)
-            if value is None or (readings and value <= readings[-1]["v"]):
+            if value is not None:
+                found.append((state.last_changed, value))
+        readings: list[dict[str, Any]] = []
+        for moment, value in sorted(found, key=lambda item: item[0]):
+            if readings and value <= readings[-1]["v"]:
                 continue
-            readings.append({"t": state.last_changed.isoformat(), "v": value, "a": None})
-        if len(readings) < 2:
-            self.readings = readings
+            readings.append({"t": moment.isoformat(), "v": value, "a": None, "u": not readings})
+        self.readings = readings
+        if len(readings) < 3:
             return
         values: list[tuple[datetime, float]] = []
-        for earlier, later in zip(readings, readings[1:], strict=False):
+        for earlier, later in zip(readings[1:], readings[2:], strict=False):
             begin = hour_floor(dt_util.parse_datetime(earlier["t"]))
             finish = hour_floor(dt_util.parse_datetime(later["t"]))
             hours = max(1, int((finish - begin).total_seconds() // 3600))
             for i in range(hours):
                 values.append((begin + timedelta(hours=i), earlier["v"] + (later["v"] - earlier["v"]) * (i + 1) / hours))
-        self.stat_base = readings[0]["v"]
-        self.readings = readings
+        self.stat_base = readings[1]["v"]
         self._import(values)
         self._trim_rows()
         self.stat_hour = values[-1][0] + timedelta(hours=1)
         self.live = readings[-1]["v"]
-
     def _data(self) -> dict[str, Any]:
         return {
             "readings": self.readings[-50:],

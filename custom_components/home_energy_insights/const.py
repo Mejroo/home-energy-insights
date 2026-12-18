@@ -14,6 +14,7 @@ MODULES = [MODULE_METER, MODULE_GAS_HEATING]
 CONF_KIND = "kind"
 CONF_READING = "reading_entity"
 CONF_DRIVER = "driver_entity"
+CONF_HISTORY = "history_entity"
 CONF_UNIT_PRICE = "price_per_unit"
 # Druh měřiče: jednotka, třída jednotky statistiky a device_class živé entity.
 METER_KINDS = {

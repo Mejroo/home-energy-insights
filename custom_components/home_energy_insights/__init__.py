@@ -10,6 +10,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import (
     CONF_DRIVER,
+    CONF_HISTORY,
     CONF_KIND,
     CONF_KWH_PER_M3,
     CONF_MODULE,
@@ -42,6 +43,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HomeEnergyConfigEntry) -
             entry.options.get(CONF_DRIVER),
             kind["unit"],
             kind["unit_class"],
+            entry.data.get(CONF_HISTORY),
         )
     else:
         tracker = GasHeatingTracker(
