@@ -1,1 +1,4 @@
 pytest-homeassistant-custom-component==0.13.375
+# habluetooth 10 nemá recover_adapter, který testovací doplněk nahrazuje, a všechny testy pak padají.
+# Připnutí zrušte, až to novější verze doplňku zvládne.
+habluetooth==9.0.0
